@@ -14,11 +14,16 @@ import sys
 
 
 class PodcastDownloader:
+    # Browser User-Agent to avoid 403 blocks from podcast hosts
+    USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
     def __init__(self, output_dir: str = "./downloads"):
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.metadata_file = self.output_dir / "metadata.json"
         self.metadata = self._load_metadata()
+        self.session = requests.Session()
+        self.session.headers.update({"User-Agent": self.USER_AGENT})
 
     def _load_metadata(self) -> dict:
         """Load existing download metadata."""
@@ -59,7 +64,7 @@ class PodcastDownloader:
         print(f"⬇ Downloading: {title}")
 
         try:
-            response = requests.get(audio_url, stream=True, timeout=30)
+            response = self.session.get(audio_url, stream=True, timeout=30)
             response.raise_for_status()
 
             total_size = int(response.headers.get('content-length', 0))
